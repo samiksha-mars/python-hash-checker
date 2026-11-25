@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compute and verify file checksums."""
 
+import argparse
 import hashlib
 import re
 import sys
@@ -100,3 +101,89 @@ def check_entries(lines, base_dir=".", algorithm=None):
             yield name, "MISSING"
             continue
         yield name, "OK" if actual == expected else "FAILED"
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(description="Compute and verify file checksums.")
+    parser.add_argument("files", nargs="*", help="files to hash ('-' for stdin)")
+    parser.add_argument("-a", "--algorithm", choices=ALGORITHMS,
+                        help="hash algorithm (default: sha256, or guessed from the expected hash)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("-e", "--expect", metavar="HASH", help="verify a single file against this hash")
+    mode.add_argument("-c", "--check", metavar="SUMS_FILE", help="verify every file listed in a checksum file")
+    parser.add_argument("-q", "--quiet", action="store_true", help="with --check, only print problems")
+    return parser
+
+
+def run_hash(files, algorithm):
+    status = 0
+    for name in files:
+        try:
+            print(format_line(hash_file(name, algorithm), name))
+        except OSError as error:
+            print(f"error: {name}: {error.strerror or error}", file=sys.stderr)
+            status = 1
+    return status
+
+
+def run_expect(name, expected, algorithm):
+    expected = normalize(expected)
+    algorithm = algorithm or guess_algorithm(expected)
+    if algorithm is None:
+        print("error: cannot tell the algorithm from that hash; pass --algorithm", file=sys.stderr)
+        return 2
+    try:
+        actual = hash_file(name, algorithm)
+    except OSError as error:
+        print(f"error: {name}: {error.strerror or error}", file=sys.stderr)
+        return 1
+    if actual == expected:
+        print(f"OK: {name} matches ({algorithm})")
+        return 0
+    print(f"MISMATCH: {name} ({algorithm})\n  expected {expected}\n  actual   {actual}")
+    return 1
+
+
+def run_check(sums_file, algorithm, quiet):
+    try:
+        if sums_file == "-":
+            lines, base_dir = sys.stdin.read().splitlines(), "."
+        else:
+            lines = Path(sums_file).read_text(encoding="utf-8").splitlines()
+            base_dir = Path(sums_file).parent
+    except (OSError, UnicodeDecodeError) as error:
+        print(f"error: {sums_file}: {getattr(error, 'strerror', None) or error}", file=sys.stderr)
+        return 1
+
+    problems = total = 0
+    for name, result in check_entries(lines, base_dir, algorithm):
+        total += 1
+        if result != "OK":
+            problems += 1
+        if result != "OK" or not quiet:
+            print(f"{name}: {result}")
+    if total == 0:
+        print(f"error: no checksum lines found in {sums_file}", file=sys.stderr)
+        return 1
+    if problems:
+        print(f"WARNING: {problems} of {total} file(s) did not verify", file=sys.stderr)
+        return 1
+    return 0
+
+
+def main(argv=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.check:
+        if args.files:
+            parser.error("--check takes no extra file arguments")
+        return run_check(args.check, args.algorithm, args.quiet)
+    if args.expect:
+        if len(args.files) != 1:
+            parser.error("--expect needs exactly one file")
+        return run_expect(args.files[0], args.expect, args.algorithm)
+    return run_hash(args.files or ["-"], args.algorithm or "sha256")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
