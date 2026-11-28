@@ -5,7 +5,7 @@ Uses only the Python standard library.
 
 ## Features
 
-- Supports SHA-256 (default), SHA-1, SHA-512, MD5, BLAKE2b, and SHA3-256
+- Supports SHA-256 (default), SHA-1, SHA-224, SHA-384, SHA-512, MD5, BLAKE2b, and SHA3-256
 - Compute hashes for one or more files (or stdin)
 - Verify a file against an expected hash pasted from a website (`--expect`), with the algorithm guessed from the hash length
 - Check every entry in a checksum file (`--check SHA256SUMS`)
@@ -38,7 +38,7 @@ python3 hash_checker.py --check SHA256SUMS --quiet
 ```
 
 With `--expect`, the algorithm is guessed from the hash length (32 hex characters = MD5,
-40 = SHA-1, 64 = SHA-256, 128 = SHA-512). Use `--algorithm` for SHA3-256 or BLAKE2b, whose lengths
+40 = SHA-1, 56 = SHA-224, 64 = SHA-256, 96 = SHA-384, 128 = SHA-512). Use `--algorithm` for SHA3-256 or BLAKE2b, whose lengths
 match SHA-256 and SHA-512. Spaces and upper/lower case in the pasted hash don't matter.
 
 ### Checksum files

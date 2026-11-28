@@ -23,6 +23,8 @@ class HashTest(unittest.TestCase):
         self.assertEqual(guess_algorithm("a" * 40), "sha1")
         self.assertEqual(guess_algorithm(" " + HELLO_SHA256.upper() + "\n"), "sha256")
         self.assertEqual(guess_algorithm("f" * 128), "sha512")
+        self.assertEqual(guess_algorithm("b" * 56), "sha224")
+        self.assertEqual(guess_algorithm("c" * 96), "sha384")
         self.assertIsNone(guess_algorithm("abc"))
         self.assertIsNone(guess_algorithm("z" * 64))
 
@@ -90,8 +92,20 @@ class CheckEntriesTest(TempDirTestCase):
         self.assertEqual(list(check_entries([f"{digest}  hello.txt"], self.root)), [("hello.txt", "FAILED")])
         self.assertEqual(list(check_entries([f"{digest}  hello.txt"], self.root, "sha3_256")), [("hello.txt", "OK")])
 
+    def test_sha224_and_sha384_files(self):
+        sha224 = hashlib.sha224(b"hello\n").hexdigest()
+        sha384 = hashlib.sha384(b"hello\n").hexdigest()
+        lines = [
+            f"{sha224}  hello.txt",              # sha224sum
+            f"{sha384}  hello.txt",              # sha384sum
+            f"SHA224 (hello.txt) = {sha224}",    # sha224sum --tag
+            f"SHA384 (hello.txt) = {sha384}",    # sha384sum --tag / shasum -a 384 --tag
+        ]
+        self.assertEqual(list(check_entries(lines, self.root)), [("hello.txt", "OK")] * 4)
+
     def test_hash_file(self):
         self.assertEqual(hash_file(self.file), HELLO_SHA256)
+        self.assertEqual(hash_file(self.file, "sha384"), hashlib.sha384(b"hello\n").hexdigest())
 
 
 class MainTest(TempDirTestCase):

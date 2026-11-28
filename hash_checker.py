@@ -7,19 +7,19 @@ import re
 import sys
 from pathlib import Path
 
-ALGORITHMS = ("sha256", "sha1", "sha512", "md5", "blake2b", "sha3_256")
+ALGORITHMS = ("sha256", "sha1", "sha224", "sha384", "sha512", "md5", "blake2b", "sha3_256")
 CHUNK_SIZE = 1024 * 1024
 
 # When a hex digest's length matches several algorithms, the more common one wins.
-LENGTH_TO_ALGORITHM = {32: "md5", 40: "sha1", 64: "sha256", 128: "sha512"}
+LENGTH_TO_ALGORITHM = {32: "md5", 40: "sha1", 56: "sha224", 64: "sha256", 96: "sha384", 128: "sha512"}
 
 HEX_RE = re.compile(r"[0-9a-fA-F]+")
 # GNU style: "<hash>  name" or "<hash> *name" (binary mode marker)
 GNU_LINE_RE = re.compile(r"^\\?(?P<hash>[0-9a-fA-F]+) [ *](?P<name>.+)$")
 # BSD style: "SHA256 (name) = <hash>"
 BSD_LINE_RE = re.compile(r"^(?P<algo>[A-Za-z0-9-]+) \((?P<name>.+)\) = (?P<hash>[0-9a-fA-F]+)$")
-BSD_NAMES = {"SHA256": "sha256", "SHA1": "sha1", "SHA512": "sha512", "MD5": "md5",
-             "BLAKE2B": "blake2b", "SHA3-256": "sha3_256"}
+BSD_NAMES = {"SHA256": "sha256", "SHA1": "sha1", "SHA224": "sha224", "SHA384": "sha384",
+             "SHA512": "sha512", "MD5": "md5", "BLAKE2B": "blake2b", "SHA3-256": "sha3_256"}
 
 
 def hash_stream(stream, algorithm="sha256", chunk_size=CHUNK_SIZE):
