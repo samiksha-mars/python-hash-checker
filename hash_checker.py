@@ -18,8 +18,8 @@ HEX_RE = re.compile(r"[0-9a-fA-F]+")
 GNU_LINE_RE = re.compile(r"^\\?(?P<hash>[0-9a-fA-F]+) [ *](?P<name>.+)$")
 # BSD style: "SHA256 (name) = <hash>"
 BSD_LINE_RE = re.compile(r"^(?P<algo>[A-Za-z0-9-]+) \((?P<name>.+)\) = (?P<hash>[0-9a-fA-F]+)$")
-BSD_NAMES = {"SHA256": "sha256", "SHA1": "sha1", "SHA224": "sha224", "SHA384": "sha384",
-             "SHA512": "sha512", "MD5": "md5", "BLAKE2B": "blake2b", "SHA3-256": "sha3_256"}
+# BSD tags are the upper-cased algorithm name with '-' for '_', e.g. "SHA3-256" -> "sha3_256".
+BSD_NAMES = {algorithm.upper().replace("_", "-"): algorithm for algorithm in ALGORITHMS}
 
 
 def hash_stream(stream, algorithm="sha256", chunk_size=CHUNK_SIZE):
@@ -115,13 +115,18 @@ def build_parser():
     return parser
 
 
+def print_error(name, error):
+    """Report a file error on stderr, preferring the short OS message ("No such file or directory")."""
+    print(f"error: {name}: {getattr(error, 'strerror', None) or error}", file=sys.stderr)
+
+
 def run_hash(files, algorithm):
     status = 0
     for name in files:
         try:
             print(format_line(hash_file(name, algorithm), name))
         except OSError as error:
-            print(f"error: {name}: {error.strerror or error}", file=sys.stderr)
+            print_error(name, error)
             status = 1
     return status
 
@@ -135,7 +140,7 @@ def run_expect(name, expected, algorithm):
     try:
         actual = hash_file(name, algorithm)
     except OSError as error:
-        print(f"error: {name}: {error.strerror or error}", file=sys.stderr)
+        print_error(name, error)
         return 1
     if actual == expected:
         print(f"OK: {name} matches ({algorithm})")
@@ -152,7 +157,7 @@ def run_check(sums_file, algorithm, quiet):
             lines = Path(sums_file).read_text(encoding="utf-8").splitlines()
             base_dir = Path(sums_file).parent
     except (OSError, UnicodeDecodeError) as error:
-        print(f"error: {sums_file}: {getattr(error, 'strerror', None) or error}", file=sys.stderr)
+        print_error(sums_file, error)
         return 1
 
     problems = total = 0
