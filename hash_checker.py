@@ -61,7 +61,10 @@ def parse_checksum_line(line):
         return None
     match = BSD_LINE_RE.match(line)
     if match:
-        return match["hash"].lower(), match["name"], BSD_NAMES.get(match["algo"].upper())
+        algorithm = BSD_NAMES.get(match["algo"].upper())
+        if algorithm is None:  # e.g. "BLAKE2b-256" from b2sum -l 256 --tag: don't guess from the length
+            raise ValueError(f"unsupported algorithm {match['algo']!r} in: {line!r}")
+        return match["hash"].lower(), match["name"], algorithm
     match = GNU_LINE_RE.match(line)
     if match:
         name = match["name"]
