@@ -68,8 +68,8 @@ def parse_checksum_line(line):
     match = GNU_LINE_RE.match(line)
     if match:
         name = match["name"]
-        if line.startswith("\\"):  # GNU escapes names containing newlines or backslashes
-            name = name.replace("\\n", "\n").replace("\\\\", "\\")
+        if line.startswith("\\"):  # GNU escapes backslashes, newlines and carriage returns in names
+            name = re.sub(r"\\([\\nr])", lambda m: {"n": "\n", "r": "\r"}.get(m[1], "\\"), name)
         return match["hash"].lower(), name, None
     raise ValueError(f"not a checksum line: {line!r}")
 
